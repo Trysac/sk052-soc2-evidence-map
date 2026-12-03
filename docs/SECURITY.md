@@ -2,23 +2,30 @@
 
 ## Threat model
 
-`trysac-soc2-evidence-map` is a pure library without I/O. The main risks are:
+`trysac-soc2-evidence-map` reads local files and writes text. The risks below are those the code addresses and those it does not.
 
-- **Supply chain**: a compromised dependency or CI action. Mitigation: standard library only,
-  `Cargo.lock` with crates.io checksums and `--locked` builds, `cargo-audit` (RustSec) and
-  OSV-Scanner in the gates, Dependabot weekly updates, actions pinned by commit SHA, minimal
-  workflow permissions.
-- **Leaked secrets**: tokens committed by mistake. Mitigation: `gitleaks` runs in the local gates
-  and in CI; `.env` files are git-ignored.
-- **Insecure code**: memory unsafety, disabled TLS verification, command injection. Mitigation:
-  `unsafe_code = "forbid"` in `Cargo.toml`, clippy with `-D warnings`, and the factory's Semgrep
-  rules (`.semgrep/factory-rules.yml`, `nosemgrep` ignored); fix the code instead of silencing it.
-- **Untrusted input**: callers may pass hostile strings. Mitigation: validate input and return
-  explicit errors; never panic on input; never spawn a shell with untrusted data.
+### Defended
+
+- No network: the crate opens no sockets and spawns no process.
+- No execution of analysed code: repository files are read as bytes and matched line by line; `criteria.yaml` is parsed as data.
+- No content disclosure: output contains criterion ids, rule ids, file paths and messages; file lines are never written to output (tested with a secret-looking file).
+- Resource limits: directory depth 20, 50,000 files, 1 MiB read per file, 20 evidence files per rule, 256 KiB criteria data, 64 KiB scope file with at most 100 ids.
+- Symlinks: entries are classified without following links, so symlinked files and directories are skipped.
+- Skipped folders: `.git`, `node_modules` and `target` are not walked.
+- Robust parsing: arbitrary text given to the date, scope and data parsers returns an error rather than panicking (property tests).
+- Deterministic output: sorted directory walk and stable gap order; the binary reads the clock only when `--today` is absent.
+
+### Not defended
+
+- Heuristic matching: rules match text patterns. A declaration can satisfy a rule without the control being enforced, and a real control can be missed (false negatives).
+- Name-only evidence: R03, R05 and R06 are satisfied by a file name alone, and the file may be empty.
+- Comment handling is limited: only `#` starts a comment, so `//` comments are not removed.
+- Partial reads: content beyond the first 1 MiB of a file is not inspected; unreadable files count as no evidence.
+- Sensitive names: file paths are printed, so a secret encoded in a file name appears in the output.
+- Hostile repositories: a repository can make the walk reach its limits (up to 50,000 files) before the scan ends with an error.
+- Trust in the local filesystem: the scope file and data are read from the given path without integrity checks.
+- Not a compliance control: the output is not an audit, attestation or certification.
 
 ## Publishing
 
-Releases are git tags; publishing to crates.io needs a registry token, which is never stored in the
-repository.
-
-To report a vulnerability, see [SECURITY.md](../SECURITY.md).
+The code reads and stores no publishing credential.

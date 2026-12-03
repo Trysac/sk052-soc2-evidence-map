@@ -1,0 +1,73 @@
+# SOC 2 criteria and evidence rules. Data only, never executed.
+# Lists (exts, path_has, contains, positive, nonempty, name_has) are separated by semicolons.
+# Content patterns match a line lower-cased, with whitespace, quotes, commas and comments removed.
+# Evidence is a file name or a declaration; a CODEOWNERS or dependabot file alone is not evidence.
+criteria_verified: 2026-12-03
+criteria:
+  - id: CC8.1
+    category: Security
+    title: Change management
+    rule: SK052-R01
+    owner: Engineering lead
+    verified: 2026-12-03
+  - id: CC7.1
+    category: Security
+    title: Vulnerability detection and monitoring
+    rule: SK052-R02
+    owner: Engineering lead
+    verified: 2026-12-03
+  - id: CC6.1
+    category: Security
+    title: Logical access controls
+    rule: SK052-R03
+    owner: Security lead
+    verified: 2026-12-03
+  - id: C1.1
+    category: Confidentiality
+    title: Protection of confidential information
+    rule: SK052-R04
+    owner: Infrastructure lead
+    verified: 2026-12-03
+  - id: CC7.4
+    category: Security
+    title: Security incident response
+    rule: SK052-R05
+    owner: Security lead
+    verified: 2026-12-03
+  - id: A1.3
+    category: Availability
+    title: Recovery plan testing
+    rule: SK052-R06
+    owner: Infrastructure lead
+    verified: 2026-12-03
+rules:
+  - id: SK052-R01
+    title: No mandatory pull request review is declared
+    fix: Declare branch protection with at least one required approving review, as code or in a settings file.
+    exts: tf;yml;yaml;json
+    positive: required_approving_review_count
+    contains: require_code_owner_reviews=true;require_code_owner_reviews:true
+  - id: SK052-R02
+    title: No dependency scanning runs in CI
+    fix: Add a dependency scanner step (audit, osv-scanner, trivy or dependency review) to a CI workflow.
+    exts: yml;yaml;groovy
+    path_has: .github/workflows/;.gitlab-ci.yml;.circleci/;azure-pipelines
+    contains: dependency-review-action;npmaudit;yarnaudit;pnpmaudit;cargoaudit;pip-audit;osv-scanner;trivy;snyk;govulncheck;bundler-audit;dependency-check
+  - id: SK052-R03
+    title: No access policy is documented
+    fix: Add a documented access-control policy (for example docs/access-control-policy.md) naming who approves access and how it is reviewed.
+    name_has: access-control;access_control;access-policy;access_policy;access-management;access_management
+  - id: SK052-R04
+    title: No encryption is declared in IaC
+    fix: Declare encryption at rest in IaC, for example encrypted = true or a non-empty kms_key_id.
+    exts: tf;yml;yaml
+    contains: encrypted=true;encrypted:true;server_side_encryption_configuration;enable_key_rotation=true
+    nonempty: kms_key_id;kms_master_key_id;sse_algorithm;kmsmasterkeyid
+  - id: SK052-R05
+    title: No incident response plan is documented
+    fix: Add an incident response plan (for example docs/incident-response-plan.md) with roles, severity levels and contacts.
+    name_has: incident-response;incident_response;incident-plan;incident_plan
+  - id: SK052-R06
+    title: No restore test is recorded
+    fix: Run a backup restore test and keep its record (for example docs/restore-test-log.md).
+    name_has: restore-test;restore_test;restore-drill;restore_drill;backup-restore;disaster-recovery-test;dr-test

@@ -3,33 +3,23 @@
 ## Running
 
 ```sh
-cargo test                                                # unit, integration, property and doc tests
-cargo llvm-cov                                            # the same with a coverage summary
-cargo run --locked --manifest-path scripts/check/Cargo.toml   # every gate, as CI and the factory run it
+cargo test
 ```
 
-## Policy
+The suite runs unit tests, integration tests, property tests and the README doc test. No test reads the network, the wall clock or the environment; the binary tests pass `--today` where the date matters.
 
-- Line coverage of the library (measured by `cargo llvm-cov`) must stay at or above 80 %; the gate
-  fails below it.
-- Integration tests in `tests/` exercise the public API only. They assert every observable effect:
-  returned values, returned errors (`assert_eq!(f(x), Err(Error::...))`) and their messages.
-- Property tests (`proptest!`) state invariants such as idempotence or round trips; the README
-  example runs as a doc test.
-- Each bug fix starts with a failing test that reproduces it.
-- Tests are deterministic: no network, no wall clock, no dependence on test order.
+## Files
 
-## Tiers
+- `src/date.rs` (unit tests): epoch and neighbouring days, leap years, rejected date shapes.
+- `tests/api.rs`: every rule SK052-R01 to SK052-R06 has a case where it fires without its evidence and stays quiet with it; complete repository has no gaps; empty repository reports all gaps; CODEOWNERS and dependabot.yml are not evidence; encryption declarations (`false` and comments are gaps); CI scanner detection only inside CI files; R07 fires only after 180 days; partial scope; scope file parsing and limits; missing directory and file roots; depth limit; skipped folders (node_modules, .git, target); output never contains file contents; deterministic output; renderer escaping; rules listings; malformed data; error codes; property tests for consecutive days and arbitrary text.
+- `tests/cli.rs`: exit codes 0, 1 and 2 for both formats; empty repository; default date drives R07; usage errors; missing directory; scope file limits and bad scope files; report evidence index; rules and help output; byte-identical runs; the real `soc2map` binary through `CARGO_BIN_EXE_soc2map`.
+- `tests/docs.rs`: README contains the Install, Usage and Exit codes headings, at most 70 lines and the legal notice.
+- `tests/common/mod.rs`: shared helpers. `TempDir` creates directories under `CARGO_TARGET_TMPDIR` and removes them on drop; `build` writes the evidence samples of all rules except one.
 
-- Local tier (every gate run, coverage measured here): unit, integration, property and doc tests, plus
-  conformance on small fixtures kept in the repository.
-- CI tier: conformance that needs an external tool or a download. Start the file under `tests/` with
-  `#![cfg(feature = "conformance")]`; `scripts/check` enables the `conformance` feature only when
-  `FABRICA_CI=1`, while clippy always compiles it. The CI `conformance` job sets `FABRICA_CI=1` and runs
-  the full suite. Tools are installed by the optional `ci/conformance-setup.sh` (bash, CI only; verify
-  every download against a pinned SHA-256), and tests skip cleanly when their tool is missing.
+## Fixtures
 
-## Layout
+No fixture directory is kept. The tests write their sample repositories to temporary directories at run time. Sample files are inert data and are never executed.
 
-Integration tests live in `tests/`, one file per area; private helpers may have `#[cfg(test)]` unit
-tests next to them. Fixtures and golden files go in `tests/fixtures/`.
+## Not measured here
+
+The repository does not record a coverage figure, and the formatter and linter results have not been verified by these files.

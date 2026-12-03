@@ -1,16 +1,15 @@
 # soc2-evidence-map
 
-> Map SOC 2 trust criteria to evidence found in a repo, IaC and CI config, and list gaps with suggested owners. File-only, no cloud access Rust crate `trysac-soc2-evidence-map`, library `soc2_evidence_map`, MIT licensed,
-> Rust >= 1.88 (edition 2024), standard library only.
+> Map SOC 2 trust criteria to evidence found in a repository, IaC and CI configuration, and list gaps with suggested owners. File-only, no cloud access. Rust crate `trysac-soc2-evidence-map`, library `soc2_evidence_map`, binary `soc2map`, Rust edition 2024 (rust-version 1.88), standard library only. Not legal advice; criteria data last verified 2026-12-03.
 
 ## Docs
 
-- [README](README.md): problem, install, usage example
-- [AGENTS](AGENTS.md): commands, folder map, conventions, limits
-- [Architecture](docs/ARCHITECTURE.md): shape of the crate and its public API
-- [Testing](docs/TESTING.md): how to run and extend the tests
+- [README](README.md): problem, install, usage example, exit codes, public API summary
+- [Architecture](docs/ARCHITECTURE.md): modules and data flow
+- [Testing](docs/TESTING.md): the test files and what they cover
+- [Security](docs/SECURITY.md): threat model, defended and undefended risks
 
 ## Optional
 
-- [Stack](docs/STACK.md): tools used and discarded
-- [Changelog](CHANGELOG.md): release history
+- [Stack](docs/STACK.md): tools used
+- [Project](docs/PROJECT.md): objective, scope and out of scope

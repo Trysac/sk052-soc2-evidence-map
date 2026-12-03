@@ -1,42 +1,53 @@
-# soc2-evidence-map
+# trysac-soc2-evidence-map
 
-[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
-[![CI](https://github.com/Trysac/sk052-soc2-evidence-map/actions/workflows/ci.yml/badge.svg)](https://github.com/Trysac/sk052-soc2-evidence-map/actions/workflows/ci.yml)
+Map SOC 2 trust criteria (Security, Availability, Confidentiality) to evidence found in a repository, its infrastructure-as-code and its CI configuration, and list gaps with suggested owners. The scan is file-only: no network, no cloud access, no execution of the analysed code. Only file names and rule ids are printed, never file contents.
 
-Map SOC 2 trust criteria to evidence found in a repo, IaC and CI config, and list gaps with suggested owners. File-only, no cloud access
+> Not legal advice. Criteria data last verified 2026-12-03 (re-check before each delivery). The map is not an audit, an attestation or a certification; a human auditor must review it.
 
 ## Problem
 
-Describe in two or three sentences the concrete problem this utility solves, who hits it, and what
-they do today without it. Replace this paragraph when the first real feature lands.
+A startup that must show SOC 2 to B2B customers often reaches the audit without knowing which evidence its code already produces. soc2map checks six criteria against the files of a repository and reports which are covered and which have gaps.
 
 ## Install
 
-```sh
-cargo add trysac-soc2-evidence-map --git https://github.com/Trysac/sk052-soc2-evidence-map
-```
-
-Requires Rust 1.88 or newer. No dependencies outside the standard library.
+The library crate is `soc2_evidence_map` and the binary is `soc2map`. The code uses only the Rust standard library (edition 2024, rust-version 1.88). From a checkout run `cargo build --release`; the binary is `target/release/soc2map`.
 
 ## Usage
 
+Library use (this example runs as a doc test):
+
 ```rust
-use soc2_evidence_map::{Error, normalize};
-
-// normalize trims surrounding whitespace and lower-cases the text.
-assert_eq!(normalize("  Hello World ").as_deref(), Ok("hello world"));
-
-// Blank input is rejected explicitly instead of returning an empty string.
-assert_eq!(soc2_evidence_map::normalize("   "), Err(Error::Blank));
+use soc2_evidence_map::{data, date, render, scan};
+use std::path::Path;
+fn main() -> Result<(), soc2_evidence_map::Error> {
+    let criteria = data::parse(data::EMBEDDED)?;
+    let today = date::parse_days("2026-12-04")?;
+    let report = scan::scan(Path::new("."), &criteria, None, today)?;
+    println!("{}", render::md(&report, false));
+    Ok(())
+}
 ```
 
-## Documentation
+Command line: `soc2map scan <dir> [--scope scope.yaml] [--format json|md] [--today YYYY-MM-DD]` prints the criteria matrix and gaps; `soc2map report <dir> [--scope scope.yaml] [--today YYYY-MM-DD]` writes Markdown with an evidence index; `soc2map rules [--format json|md]` lists the rules. A scope file lists criteria as `- CC6.1` items or as `criteria: [CC6.1, A1.3]`.
 
-- [Architecture](docs/ARCHITECTURE.md) and [decisions](docs/decisions/)
-- [Testing](docs/TESTING.md) and [security](docs/SECURITY.md)
-- [Project record](docs/PROJECT.md) and [stack](docs/STACK.md)
-- [Changelog](CHANGELOG.md) and [contributing guide](CONTRIBUTING.md)
+## Exit codes
 
-## License
+| Code | Meaning |
+|---|---|
+| 0 | no error-severity gap; a warning (R07) alone keeps exit code 0 |
+| 1 | at least one error-severity gap (rules R01 to R06) |
+| 2 | usage error: bad flag or value, missing directory, unreadable or oversized scope file, invalid date, malformed data |
 
-[MIT](LICENSE) (c) 2026 Miguel Gomez
+## Public API
+
+- `scan::scan(root, &data, scope, today) -> Result<Report, Error>`, `scan::parse_scope(text)`.
+- `data::parse(text)`, `data::EMBEDDED`, `date::parse_days(text)`, `date::today_from_unix(secs)`.
+- `render::json`, `render::md`, `render::rules_json`, `render::rules_md`, `render::notice`.
+- `cli::run(args, default_today) -> Output` with `stdout`, `stderr` and `code`.
+- `Error` is `#[non_exhaustive]` with `code()`: `usage`, `not_a_directory`, `io`, `invalid_date`, `invalid_data`, `limit_exceeded`.
+- Limits: directory depth 20; 50,000 files; 1 MiB read per file; 20 evidence files per rule; criteria data 256 KiB; scope file 64 KiB and 100 ids; dates from 1970-01-01 to 9999-12-31.
+- Options: `--today` pins the date; without it the binary uses the system clock, and the library requires `today` as an argument.
+
+## Security
+
+The threat model, with its defended and undefended risks, is in [docs/SECURITY.md](docs/SECURITY.md).
