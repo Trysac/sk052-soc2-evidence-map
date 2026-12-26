@@ -12,6 +12,18 @@ A startup that must show SOC 2 to B2B customers often reaches the audit without 
 
 The library crate is `soc2_evidence_map` and the binary is `soc2map`. The code uses only the Rust standard library (edition 2024, rust-version 1.88). From a checkout run `cargo build --release`; the binary is `target/release/soc2map`.
 
+## Use it in an agent
+
+The skill is the folder `skill/soc2-evidence-map/`. Copy it to where your agent looks for skills; for Claude Code:
+
+```sh
+git clone --depth 1 https://github.com/Trysac/sk052-soc2-evidence-map.git
+mkdir -p ~/.claude/skills
+cp -r sk052-soc2-evidence-map/skill/soc2-evidence-map ~/.claude/skills/
+```
+
+Start a new session and ask for the task ("Prepare me for SOC 2.") or call it by name: `/soc2-evidence-map`.
+
 ## Usage
 
 Library use (this example runs as a doc test):
